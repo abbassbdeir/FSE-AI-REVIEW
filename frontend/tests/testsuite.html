@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AI Code Reviewer - Test Suite</title>
+</head>
+<body>
+  <h2>Test Suite  Schema Validation</h2>
+  <p>Open your browser console to see the test results.</p>
+
+  <script>
+
+    const API_URL = "../php/review.php";
+
+    const testCode = `
+  def create_user(data):
+    save_to_db(data) 
+     # missing validation
+`;
+
+    async function runTests() {
+      console.log(" Starting automated tests...");
+
+      try {
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: testCode, file: "test.py" })
+        });
+
+        const data = await response.json();
+        console.log("Received JSON response:", data);
+
+        if (!Array.isArray(data)) {
+          console.error(" Response is not an array");
+          return;
+        } else {
+          console.log(" Response is an array");
+        }
+
+        const requiredFields = ["severity", "file", "issue", "suggestion"];
+        let allValid = true;
+
+        for (const item of data) {
+          for (const field of requiredFields) {
+            if (!(field in item)) {
+              console.error(` Missing field: ${field}`);
+              allValid = false;
+            }
+          }
+        }
+
+        if (allValid) {
+          console.log("All items contain the required fields");
+        }
+
+        const mentionsValidation = data.some(item =>
+          item.issue && item.issue.toLowerCase().includes("validation")
+        );
+
+        if (mentionsValidation) {
+          console.log("Found a mention of 'validation' in the review");
+        } else {
+          console.warn(" No mention of 'validation' found (optional check)");
+        }
+
+        console.log(" All basic schema tests completed!");
+
+      } catch (err) {
+        console.error(" Error while running tests:", err);
+      
+    }
+  }
+    runTests();
+  </script>
+</body>
+</html>
